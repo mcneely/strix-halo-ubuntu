@@ -22,7 +22,7 @@ fi
 # shellcheck disable=SC2086
 apt_install $pkgs
 
-install -d -m 0755 "$STATE" "$OPT" "$SRC"
+@install -d -m 0755 "$STATE" "$OPT" "$SRC"
 
 if ! getent group render >/dev/null; then
     groupadd --system render
