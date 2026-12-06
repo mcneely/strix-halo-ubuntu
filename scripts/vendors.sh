@@ -1,0 +1,117 @@
+#!/bin/sh
+set -eu
+. "$(dirname "$0")/common.sh"
+
+cmd=${1:?usage: vendors.sh strata|unsloth|mlx|vllm|lmstudio|lemonade}
+
+if [ "$(id -u)" -ne 0 ]; then
+    exec sudo --preserve-env=PREFIX,OPT,STATE,VLLM_IMAGE "$0" "$@"
+fi
+install -d -m 0755 "$OPT" "$PREFIX/bin"
+
+case "$cmd" in
+strata)
+    url=$(gh_asset Niko1221/Strata 'linux-x86_64-hip-halo')
+    dest="$OPT/strata/$(basename "$url")"
+    install -d -m 0755 "$OPT/strata"
+    download "$url" "$dest"
+    echo "strata asset $dest"
+    ;;
+unsloth)
+    url=$(gh_asset unslothai/unsloth 'Unsloth-Desktop-Ubuntu\.deb$')
+    work=$(mktemp -d)
+    download "$url" "$work/unsloth.deb"
+    apt-get install -y "$work/unsloth.deb"
+    rm -rf "$work"
+    ;;
+mlx)
+    url=$(gh_asset lemonade-sdk/lemon-mlx-engine 'gfx1151')
+    work=$(mktemp -d)
+    download "$url" "$work/mlx.zip"
+    rm -rf "$OPT/mlx"
+    install -d -m 0755 "$OPT/mlx"
+    python3 -m zipfile -e "$work/mlx.zip" "$OPT/mlx"
+    rm -rf "$work"
+    ;;
+vllm)
+    apt-get update
+    apt_install docker.io docker-cli docker-buildx docker-compose-v2
+    if getent group docker >/dev/null && [ "${SUDO_USER:-root}" != "root" ]; then
+        usermod -aG docker "$SUDO_USER"
+    fi
+    docker pull "$VLLM_IMAGE"
+    cat > "$PREFIX/bin/vllm-run" <<EOF
+#!/bin/sh
+exec docker run --rm \\
+    --device=/dev/kfd \\
+    --device=/dev/dri \\
+    --group-add video \\
+    --group-add render \\
+    ${VLLM_IMAGE} "\$@"
+EOF
+    chmod 0755 "$PREFIX/bin/vllm-run"
+    ;;
+lmstudio)
+    work=$(mktemp -d)
+    download "https://lmstudio.ai/install.sh" "$work/install.sh"
+    if grep -q 'read \|whiptail\|dialog ' "$work/install.sh"; then
+        echo "https://lmstudio.ai/download" >&2
+        die "LM Studio installer needs a TTY"
+    fi
+    if ! bash "$work/install.sh" --no-modify-path </dev/null; then
+        echo "https://lmstudio.ai/download" >&2
+        exit 1
+    fi
+    rm -rf "$work"
+    ;;
+lemonade)
+    json=$(mktemp)
+    download "https://api.github.com/repos/lemonade-sdk/lemonade/releases/latest" "$json"
+    ppa=$(python3 -c '
+import json, re, sys
+data = json.load(open(sys.argv[1]))
+body = data.get("body") or ""
+m = re.search(r"ppa:[A-Za-z0-9_./+-]+", body)
+if m:
+    print(m.group(0))
+' "$json" || true)
+    if [ -n "$ppa" ]; then
+        apt-get update
+        apt_install software-properties-common
+        add-apt-repository -y "$ppa"
+        apt-get update
+        apt_install lemonade-server || apt_install lemonade
+        rm -f "$json"
+        exit 0
+    fi
+    url=$(python3 -c '
+import json, re, sys
+data = json.load(open(sys.argv[1]))
+for a in data.get("assets") or []:
+    name = a.get("name") or ""
+    if re.search(r"ubuntu", name, re.I) and re.search(r"\.(tar\.gz|deb)$", name):
+        print(a["browser_download_url"])
+        raise SystemExit(0)
+raise SystemExit(1)
+' "$json" || true)
+    if [ -z "$url" ]; then
+        python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("html_url",""))' "$json" >&2
+        die "lemonade release has no PPA and no Ubuntu tarball"
+    fi
+    work=$(mktemp -d)
+    download "$url" "$work/lemonade.asset"
+    case "$url" in
+        *.deb)
+            apt-get install -y "$work/lemonade.asset"
+            ;;
+        *)
+            install -d -m 0755 "$OPT/lemonade"
+            tar -C "$OPT/lemonade" -xzf "$work/lemonade.asset"
+            ;;
+    esac
+    rm -rf "$work" "$json"
+    ;;
+*)
+    die "unknown vendor: $cmd"
+    ;;
+esac

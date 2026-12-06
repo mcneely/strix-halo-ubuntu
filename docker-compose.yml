@@ -1,0 +1,24 @@
+services:
+  install-files:
+    image: ubuntu:26.10
+    restart: "no"
+    network_mode: none
+    entrypoint: ["/bin/bash", "/check.sh"]
+    volumes:
+      - /usr/local:/host/usr/local:ro
+      - /opt/strix-halo:/host/opt/strix-halo:ro
+      - /var/lib/dpkg/status:/host/dpkg-status:ro
+      - /proc/modules:/host/proc-modules:ro
+      - ./scripts/check-install-files.sh:/check.sh:ro
+  gpu:
+    image: rocm/vllm:rocm10.2.0_ubuntu24.04_py3.14-pytorch_2.14.0_vllm-0.32.0
+    restart: "no"
+    entrypoint: ["/bin/bash", "/check.sh"]
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+      - render
+    volumes:
+      - ./scripts/check-gpu.sh:/check.sh:ro
