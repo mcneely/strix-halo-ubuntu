@@ -2,6 +2,8 @@
 # Clone this repo at a pinned ref and run the installer, then the install test.
 # Does not pipe a second downloaded script to a shell.
 set -eu
+STRIX_HALO_REPO=https://github.com/mcneely/strix-halo-ubuntu.git
+STRIX_HALO_REF=refs/heads/master
 
 if [ -z "${STRIX_HALO_REPO:-}" ] || [ -z "${STRIX_HALO_REF:-}" ]; then
     echo "Set STRIX_HALO_REPO to the git URL and STRIX_HALO_REF to a tag or full SHA." >&2

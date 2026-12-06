@@ -9,3 +9,5 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 with Radeon 8060S (gf
 - `Makefile` — `make all`, then `make test`.
 - `setup.sh` — clones a pinned ref and runs those two targets. Set `STRIX_HALO_REPO` and `STRIX_HALO_REF`.
 - `docker-compose.yml` — install check. It does not load a RDMA module.
+
+Install `https://raw.githubusercontent.com/mcneely/strix-halo-ubuntu/refs/heads/master/setup.sh`
