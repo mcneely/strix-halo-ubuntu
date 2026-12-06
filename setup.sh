@@ -35,10 +35,8 @@ case "${VARIANT_ID:-}" in
         ;;
 esac
 
-if ! command -v git >/dev/null 2>&1 || ! command -v update-ca-certificates >/dev/null 2>&1; then
-    sudo apt-get update
-    sudo apt-get install -y git ca-certificates make build-essential cmake ninja-build wget gpg
-fi
+sudo apt-get update
+sudo apt-get install -y git ca-certificates make build-essential cmake ninja-build wget gpg
 
 dest=${1:-"$HOME/src/strix-halo-ubuntu"}
 mkdir -p "$(dirname "$dest")"
