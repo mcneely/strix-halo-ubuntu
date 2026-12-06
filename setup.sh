@@ -38,7 +38,7 @@ esac
 sudo apt-get update
 sudo apt-get install -y git ca-certificates make build-essential cmake ninja-build wget gpg
 
-dest=${1:-"$HOME/src/strix-halo-ubuntu"}
+dest=${1:-"$HOME/strix-halo-ubuntu"}
 mkdir -p "$(dirname "$dest")"
 if [ ! -d "$dest/.git" ]; then
     git clone "$STRIX_HALO_REPO" "$dest"
