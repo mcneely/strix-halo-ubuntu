@@ -25,7 +25,7 @@ fi
 if [ -x "$tree/tools/amdxdna_deps.sh" ]; then
     DEBIAN_FRONTEND=noninteractive "$tree/tools/amdxdna_deps.sh"
 fi
-( cd "$tree" && ./build.sh -release )
+( cd "$tree/build" && ./build.sh -release )
 
 plugin=$(find "$tree/Release" -name 'xrt_plugin*amdxdna.deb' -print -quit)
 [ -n "$plugin" ] || die "XRT plugin deb was not produced"
