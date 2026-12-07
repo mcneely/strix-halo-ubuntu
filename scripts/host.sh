@@ -38,17 +38,17 @@ fi
 added=0
 install -d -m 0755 /lib/firmware/amdgpu
 for blob in gc_11_5_0_mes_2.bin gc_11_5_1_mes_2.bin; do
-    dest="/lib/firmware/amdgpu/$blob"
-    if [ -f "$dest" ]; then
-        echo "firmware present $dest"
+    fw_path="/lib/firmware/amdgpu/$blob"
+    if [ -f "$fw_path" ]; then
+        echo "firmware present $fw_path"
         continue
     fi
     tmp=$(mktemp)
     download "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/$blob" "$tmp"
-    install -m 0644 "$tmp" "$dest"
+    install -m 0644 "$tmp" "$fw_path"
     rm -f "$tmp"
     added=1
-    echo "firmware added $dest"
+    echo "firmware added $fw_path"
 done
 if [ "$added" -eq 1 ] && command -v update-initramfs >/dev/null; then
     update-initramfs -u
