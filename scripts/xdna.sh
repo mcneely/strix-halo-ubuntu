@@ -27,7 +27,7 @@ if [ -x "$tree/tools/amdxdna_deps.sh" ]; then
 fi
 ( cd "$tree/build" && ./build.sh -release )
 
-plugin=$(find "$tree/Release" -name 'xrt_plugin*amdxdna.deb' -print -quit)
+plugin=$(find "$tree/build/Release" -name 'xrt_plugin*amdxdna.deb' -print -quit)
 [ -n "$plugin" ] || die "XRT plugin deb was not produced"
 # The plugin deb postinst DKMS-loads amdxdna and would replace the inbox module.
 extract=$(mktemp -d)
