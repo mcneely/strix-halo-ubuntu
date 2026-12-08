@@ -4,3 +4,5 @@ var/
 vendor/
 build/
 ll
+PLAN.md
+MVP.md
