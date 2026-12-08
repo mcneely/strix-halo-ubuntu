@@ -14,3 +14,4 @@ Patches go into the `{projects}/patches/` folder.
 
 This targets a AMD RYZEN AI MAX+ 395 w/ Radeon 8060S (STRXLGEN, DID 0x1586) Machine. 
 **DO NOT** Read the properties and specs of the current development machine as it may not be the same machine.
+**DO NOT** Change the configuration of the current machine.

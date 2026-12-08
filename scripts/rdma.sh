@@ -20,9 +20,6 @@ install)
     apt-get update
     apt_install rdma-core perftest build-essential dkms "linux-headers-$(uname -r)" \
         curl ca-certificates pkg-config
-    if apt-cache show rustc >/dev/null 2>&1; then
-        apt_install rustc cargo
-    fi
     if apt-cache show libfabric-dev >/dev/null 2>&1; then
         apt_install libfabric-dev
     fi
@@ -48,7 +45,16 @@ install)
     else
         git -C "$tree" pull --ff-only
     fi
-    ( cd "$tree" && cargo build --release )
+
+    # Distro rustc does not satisfy the workspace rust-version (1.100); use rustup.
+    if [ ! -x "${HOME}/.cargo/bin/rustup" ]; then
+        download https://sh.rustup.rs "$work/rustup-init.sh"
+        sh "$work/rustup-init.sh" -y --default-toolchain none --profile minimal --no-modify-path
+    fi
+    channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' "$tree/rust-toolchain.toml" | head -1)
+    [ -n "$channel" ] || channel="1.100.0"
+    "${HOME}/.cargo/bin/rustup" toolchain install "$channel" --profile minimal
+    ( cd "$tree" && "${HOME}/.cargo/bin/rustup" run "$channel" cargo build --release )
     install -d -m 0755 "$PREFIX/bin" "$PREFIX/lib"
     if [ ! -x "$tree/target/release/usb4-rdma-ctl" ]; then
         die "usb4-rdma-ctl was not built"
