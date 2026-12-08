@@ -101,10 +101,29 @@ if [ "$got_tree" != "$tree_want" ]; then
     die "applied tree is $got_tree, want $tree_want"
 fi
 
-# 4. Build and install (existing tail kept).
+# 4. Build and install.
+# Vulkan is enabled only when the shader toolchain is actually findable; the option
+# string existing in cmake files does not mean the package is present.
 cmake_args="-DGGML_HIP=ON -DGPU_TARGETS=gfx1151 -DCMAKE_HIP_ARCHITECTURES=gfx1151 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=${PREFIX}"
 if grep -q 'GGML_VULKAN' "$tree/CMakeLists.txt" "$tree/ggml/CMakeLists.txt" 2>/dev/null; then
-    cmake_args="$cmake_args -DGGML_VULKAN=ON"
+    if ! find /usr/share/cmake /usr/lib/cmake -name 'SPIRV-HeadersConfig.cmake' -o -name 'spirv-headers-config.cmake' 2>/dev/null | grep -q .; then
+        apt-get update
+        apt_install spirv-headers
+    fi
+    if ! command -v glslangValidator >/dev/null 2>&1 && ! command -v glslc >/dev/null 2>&1; then
+        apt_install glslang-tools
+    fi
+    vulkan_ok=0
+    if find /usr/share/cmake /usr/lib/cmake -name 'SPIRV-HeadersConfig.cmake' -o -name 'spirv-headers-config.cmake' 2>/dev/null | grep -q . \
+        && { command -v glslangValidator >/dev/null 2>&1 || command -v glslc >/dev/null 2>&1; }; then
+        vulkan_ok=1
+    fi
+    if [ "$vulkan_ok" -eq 1 ]; then
+        cmake_args="$cmake_args -DGGML_VULKAN=ON"
+    else
+        echo "warning: SPIRV-Headers config or a shader compiler (glslangValidator/glslc) not found after installing spirv-headers + glslang-tools; building with GGML_VULKAN=OFF"
+        cmake_args="$cmake_args -DGGML_VULKAN=OFF"
+    fi
 fi
 if grep -q 'GGML_RPC' "$tree/CMakeLists.txt" "$tree/ggml/CMakeLists.txt" 2>/dev/null; then
     cmake_args="$cmake_args -DGGML_RPC=ON"
