@@ -43,7 +43,8 @@ install)
     if [ ! -d "$tree/.git" ]; then
         git clone https://github.com/han-minhee/usb4-rdma.git "$tree"
     else
-        git -C "$tree" pull --ff-only
+        git -C "$tree" fetch origin
+        git -C "$tree" reset --hard origin/HEAD
     fi
 
     # Distro rustc does not satisfy the workspace rust-version (1.100); use rustup.
