@@ -11,11 +11,22 @@ install -d -m 0755 "$OPT" "$PREFIX/bin"
 
 case "$cmd" in
 strata)
-    url=$(gh_asset Niko1221/Strata 'linux-x86_64-hip-halo')
-    dest="$OPT/strata/$(basename "$url")"
-    install -d -m 0755 "$OPT/strata"
-    download "$url" "$dest"
-    echo "strata asset $dest"
+    # Official installer (upstream one-line), pointed at the system layout.
+    # The engine is fetched by `strata launch` later from the signed feed.
+    install_sh=$(mktemp)
+    curl -fsSL --connect-timeout 15 --max-time 120 \
+        "https://github.com/Niko1221/Strata/releases/latest/download/install.sh" \
+        -o "$install_sh"
+    rm -rf "$OPT/strata"
+    STRATA_DATA_DIR="$OPT/strata" STRATA_BIN_DIR="$PREFIX/bin" sh "$install_sh"
+    rm -f "$install_sh"
+    chmod -R a+rX "$OPT/strata"
+    if [ -n "${SUDO_USER:-}" ]; then
+        sudo -u "$SUDO_USER" "$PREFIX/bin/strata" --version
+    else
+        "$PREFIX/bin/strata" --version
+    fi
+    echo "strata installed at $OPT/strata"
     ;;
 unsloth)
     url=$(gh_asset unslothai/unsloth 'Unsloth-Desktop-Ubuntu\.deb$')
