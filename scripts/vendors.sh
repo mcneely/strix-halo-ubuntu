@@ -36,7 +36,9 @@ unsloth)
     rm -rf "$work"
     ;;
 mlx)
-    url=$(gh_asset lemonade-sdk/lemon-mlx-engine 'gfx1151')
+    # Pin b1052-stable: latest (b1053) ships macOS-only. The Linux ROCm build lives on this tag.
+    url=$(gh_asset lemonade-sdk/lemon-mlx-engine 'ubuntu-rocm-x64' '' b1052-stable) \
+        || die "no Linux ubuntu/rocm x64 build in lemonade-sdk/lemon-mlx-engine at b1052-stable"
     work=$(mktemp -d)
     download "$url" "$work/mlx.zip"
     rm -rf "$OPT/mlx"

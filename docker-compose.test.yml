@@ -1,0 +1,21 @@
+# Test harness for the Makefile and scripts/ inside a container.
+# NOT the post-install check: the existing docker-compose.yml is for that.
+# Installer targets are host-mutating (apt, kernel modules, /sys PCI,
+# /var/lib/strix-halo, sudo). This file is for `make help`, `make preflight`,
+# and ad-hoc script inspection.
+#
+# Usage:
+#   docker compose -f docker-compose.test.yml build
+#   docker compose -f docker-compose.test.yml run --rm test make help
+#   docker compose -f docker-compose.test.yml run --rm test make preflight
+#   docker compose -f docker-compose.test.yml run --rm test bash
+services:
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    image: strix-halo-ubuntu-test
+    working_dir: /src
+    volumes:
+      - .:/src
+    command: ["make", "help"]

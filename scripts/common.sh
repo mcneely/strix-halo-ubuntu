@@ -96,11 +96,17 @@ gh_latest() {
 }
 
 gh_asset() {
-    # gh_asset owner/repo regex [prefer-substring]
+    # gh_asset owner/repo regex [prefer-substring] [tag]
+    # tag is 'latest' (default) or a release tag, e.g. b1052-stable
     repo=$1
     pattern=$2
     prefer=${3:-}
-    gh_latest "$repo" | python3 -c '
+    tag=${4:-latest}
+    if [ "$tag" = "latest" ]; then
+        gh_latest "$repo"
+    else
+        curl -fsSL "https://api.github.com/repos/${repo}/releases/tags/${tag}"
+    fi | python3 -c '
 import json, re, sys
 data = json.load(sys.stdin)
 pat = re.compile(sys.argv[1])
