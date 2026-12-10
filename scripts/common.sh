@@ -90,9 +90,66 @@ apt_install() {
     DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
 }
 
+gh_api() {
+    # gh_api <url>
+    # Fetch <url> and print the response body to stdout.
+    # Dies with a clear alert (rate limit / other non-2xx / unreachable) otherwise,
+    # so a caller never feeds an error page to a JSON parser.
+    url=$1
+    tmp=$(mktemp)
+    hdr=$(mktemp)
+    set -- -sS -L -D "$hdr" -o "$tmp" -w '%{http_code}' \
+        --connect-timeout 15 --max-time 60 \
+        -H 'Accept: application/vnd.github+json' \
+        -H 'User-Agent: Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36'
+    if [ -n "${GH_TOKEN:-}" ]; then
+        set -- "$@" -H "Authorization: Bearer $GH_TOKEN"
+    elif [ -n "${GITHUB_TOKEN:-}" ]; then
+        set -- "$@" -H "Authorization: Bearer $GITHUB_TOKEN"
+    fi
+    code=$(curl "$@" "$url") || code=${code:-000}
+    rate_limited=0
+    if [ "$code" = "429" ]; then
+        rate_limited=1
+    elif [ "$code" = "403" ]; then
+        if grep -qi 'rate limit' "$tmp" || grep -qi 'rate limit' "$hdr"; then
+            rate_limited=1
+        fi
+        remaining=$(grep -i '^X-RateLimit-Remaining:' "$hdr" | head -1 | tr -d '\r' | awk '{print $2}')
+        if [ "$remaining" = "0" ]; then
+            rate_limited=1
+        fi
+    fi
+    if [ "$rate_limited" -eq 1 ]; then
+        reset=$(grep -i '^X-RateLimit-Reset:' "$hdr" | head -1 | tr -d '\r' | awk '{print $2}')
+        msg="GitHub API rate limit exceeded (HTTP $code) for $url — unauthenticated GitHub API calls are capped at 60 requests/hour. Wait and retry, or export GH_TOKEN or GITHUB_TOKEN."
+        if [ -n "$reset" ]; then
+            ts=$(date -d "@$reset" '+%Y-%m-%d %H:%M:%S %z' 2>/dev/null)
+            if [ -n "$ts" ]; then
+                msg="$msg Resets at $ts."
+            fi
+        fi
+        rm -f "$tmp" "$hdr"
+        die "$msg"
+    fi
+    case "$code" in
+        2*) ;;
+        *)
+            snippet=$(tr -d '\n' < "$tmp" | head -c 200)
+            rm -f "$tmp" "$hdr"
+            if [ -n "$snippet" ]; then
+                die "GitHub API returned HTTP $code for $url: $snippet"
+            fi
+            die "GitHub API returned HTTP $code for $url"
+            ;;
+    esac
+    cat "$tmp"
+    rm -f "$tmp" "$hdr"
+}
+
 gh_latest() {
     repo=$1
-    curl -fsSL "https://api.github.com/repos/${repo}/releases/latest"
+    gh_api "https://api.github.com/repos/${repo}/releases/latest"
 }
 
 gh_asset() {
@@ -103,15 +160,29 @@ gh_asset() {
     prefer=${3:-}
     tag=${4:-latest}
     if [ "$tag" = "latest" ]; then
-        gh_latest "$repo"
+        body=$(mktemp)
+        gh_api "https://api.github.com/repos/${repo}/releases/latest" > "$body"
     else
-        curl -fsSL "https://api.github.com/repos/${repo}/releases/tags/${tag}"
-    fi | python3 -c '
+        body=$(mktemp)
+        gh_api "https://api.github.com/repos/${repo}/releases/tags/${tag}" > "$body"
+    fi
+    python3 -c '
 import json, re, sys
-data = json.load(sys.stdin)
+data = None
+try:
+    data = json.load(open(sys.argv[3]))
+except Exception as e:
+    sys.stderr.write("error: could not parse GitHub API response (%s)\n" % e)
+    raise SystemExit(1)
+if not isinstance(data, dict):
+    sys.stderr.write("error: GitHub API response is not a JSON object\\n")
+    raise SystemExit(1)
 pat = re.compile(sys.argv[1])
 prefer = sys.argv[2]
 assets = data.get("assets") or []
+if not assets and "rate limit" in str(data.get("message") or "").lower():
+    sys.stderr.write("error: GitHub API rate limit exceeded — unauthenticated GitHub API calls are capped at 60 requests/hour. Wait and retry, or export GH_TOKEN or GITHUB_TOKEN.\\n")
+    raise SystemExit(1)
 def pick(rows):
     if not rows:
         return None
@@ -125,12 +196,15 @@ if prefer:
 generic = [a for a in named if "jammy" not in a["name"] and "noble" not in a["name"]]
 hit = pick(generic) or pick(named)
 if not hit:
-    sys.stderr.write("no asset matched %s\n" % sys.argv[1])
+    sys.stderr.write("no asset matched %s\\n" % sys.argv[1])
     for a in assets:
-        sys.stderr.write("  %s\n" % a.get("name"))
+        sys.stderr.write("  %s\\n" % a.get("name"))
     raise SystemExit(1)
 print(hit)
-' "$pattern" "$prefer"
+' "$pattern" "$prefer" "$body"
+    status=$?
+    rm -f "$body"
+    return "$status"
 }
 
 download() {

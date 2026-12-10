@@ -75,15 +75,19 @@ lmstudio)
     ;;
 lemonade)
     json=$(mktemp)
-    download "https://api.github.com/repos/lemonade-sdk/lemonade/releases/latest" "$json"
+    gh_latest lemonade-sdk/lemonade > "$json"
     ppa=$(python3 -c '
 import json, re, sys
-data = json.load(open(sys.argv[1]))
+try:
+    data = json.load(open(sys.argv[1]))
+except Exception as e:
+    sys.stderr.write("error: could not parse GitHub API response (%s) — GitHub API rate limit exceeded. Unauthenticated GitHub API calls are capped at 60 requests/hour. Wait and retry, or export GH_TOKEN or GITHUB_TOKEN.\n" % e)
+    raise SystemExit(1)
 body = data.get("body") or ""
 m = re.search(r"ppa:[A-Za-z0-9_./+-]+", body)
 if m:
     print(m.group(0))
-' "$json" || true)
+' "$json")
     if [ -n "$ppa" ]; then
         apt-get update
         apt_install software-properties-common
