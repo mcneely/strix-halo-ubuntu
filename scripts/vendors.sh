@@ -67,10 +67,6 @@ EOF
 lmstudio)
     work=$(mktemp -d)
     download "https://lmstudio.ai/install.sh" "$work/install.sh"
-    if grep -q 'read \|whiptail\|dialog ' "$work/install.sh"; then
-        echo "https://lmstudio.ai/download" >&2
-        die "LM Studio installer needs a TTY"
-    fi
     if ! bash "$work/install.sh" --no-modify-path </dev/null; then
         echo "https://lmstudio.ai/download" >&2
         exit 1
