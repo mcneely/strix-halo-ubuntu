@@ -6,19 +6,19 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:
 
 - `AGENTS.md` — conventions agents must follow in this repo.
 - `Makefile` — targets: `all`, `preflight`, `host`, `rocm`, `xdna`, `llama`, `rdma`, `rdma-load-ibverbs`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`, `test`.
-- `setup.sh` — clones a pinned ref and runs `make all`. Does not run `make test`.
+- `setup.sh` — clones this repo at `master` and runs `make all`. Does not run `make test`.
 - `docker-compose.yml` — install check target; does not load a RDMA module.
 - `scripts/` — one script per target; `common.sh` holds shared helpers.
 
 ## Install
 
-`setup.sh` requires `STRIX_HALO_REF` set to a tag or full SHA — a floating branch is rejected by its own check. `STRIX_HALO_REPO` defaults to this repo. It runs `make all`, which now loads `thunderbolt_ibverbs` on the target machine — not just installs packages. Note this when you pin a ref for a machine you don't control.
+`setup.sh` always checks out `master` and needs no environment variables. `STRIX_HALO_REPO` defaults to this repo and may be overridden. It runs `make all`, which loads `thunderbolt_ibverbs` on the target machine — not just installs packages.
 
 ```sh
-STRIX_HALO_REF=<tag-or-full-SHA> sh setup.sh
+sh setup.sh
 ```
 
-Optionally override `STRIX_HALO_REPO` to install a different source. To install manually, clone the repo at that ref and run:
+Optionally override `STRIX_HALO_REPO` to install a different source. To install manually, clone the repo at `master` and run:
 
 ```sh
 make all
