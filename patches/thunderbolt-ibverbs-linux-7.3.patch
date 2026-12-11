@@ -1,0 +1,113 @@
+diff -ruN a/kernel/compat/tb_service_probe.c b/kernel/compat/tb_service_probe.c
+--- a/kernel/compat/tb_service_probe.c	1969-12-31 19:00:00.000000000 -0500
++++ b/kernel/compat/tb_service_probe.c	2026-12-11 15:49:54.635336681 -0500
+@@ -0,0 +1,7 @@
++// SPDX-License-Identifier: GPL-2.0
++/* Compile-only Kbuild feature probe; never linked into the module. */
++#include <linux/thunderbolt.h>
++
++_Static_assert(__builtin_types_compatible_p(
++	typeof(((struct tb_service_driver *)0)->probe),
++	int (*)(struct tb_service *)), "tb_service probe still takes an ID");
+diff -ruN a/kernel/ibdev.c b/kernel/ibdev.c
+--- a/kernel/ibdev.c	2026-06-16 00:06:26.000000000 -0400
++++ b/kernel/ibdev.c	2026-12-11 15:49:54.637337266 -0500
+@@ -9185,7 +9185,11 @@
+ 	if (!mr)
+ 		return ERR_PTR(-ENOMEM);
+ 
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
++	mr->umem = ib_umem_get_va(pd->device, start, length, access);
++#else
+ 	mr->umem = ib_umem_get(pd->device, start, length, access);
++#endif
+ 	if (IS_ERR(mr->umem)) {
+ 		struct ib_umem *umem = mr->umem;
+ 
+diff -ruN a/kernel/Makefile b/kernel/Makefile
+--- a/kernel/Makefile	2026-06-16 00:06:26.000000000 -0400
++++ b/kernel/Makefile	2026-12-11 15:49:54.635186536 -0500
+@@ -11,6 +11,18 @@
+ 
+ ccflags-y := -Wall -Wextra -Wno-unused-parameter -I$(src) -I$(src)/..
+ 
++# Thunderbolt dropped the probe ID argument in Linux 7.3. Probe the actual
++# headers, including distro backports, instead of assuming a version boundary.
++ifneq ($(KERNELRELEASE),)
++tbv-probe-without-id := $(call try-run,\
++	$(CC) $(NOSTDINC_FLAGS) $(LINUXINCLUDE) $(KBUILD_CPPFLAGS) $(KBUILD_CFLAGS) \
++	-include $(srctree)/include/linux/compiler_types.h \
++	-DMODULE -Werror -c $(src)/compat/tb_service_probe.c -o "$$TMP",y,n)
++ifeq ($(tbv-probe-without-id),y)
++ccflags-y += -DTBV_TB_SERVICE_PROBE_WITHOUT_ID
++endif
++endif
++
+ .PHONY: all clean modules modules_install help
+ 
+ all: modules
+diff -ruN a/kernel/service.c b/kernel/service.c
+--- a/kernel/service.c	2026-06-16 00:06:26.000000000 -0400
++++ b/kernel/service.c	2026-12-11 15:49:54.636252215 -0500
+@@ -528,12 +528,45 @@
+ };
+ MODULE_DEVICE_TABLE(tbsvc, tbv_service_ids);
+ 
++#ifdef TBV_TB_SERVICE_PROBE_WITHOUT_ID
++static int tbv_service_probe_without_id(struct tb_service *svc)
++{
++	const struct tb_service_id *id;
++
++	/*
++	 * The new callback omits the matched ID. Recover the same table entry
++	 * so driver_data continues to select the native lane and Apple matches
++	 * retain their protocol version/revision restrictions.
++	 */
++	for (id = tbv_service_ids; id->match_flags; id++) {
++		if ((id->match_flags & TBSVC_MATCH_PROTOCOL_KEY) &&
++		    strcmp(id->protocol_key, svc->key))
++			continue;
++		if ((id->match_flags & TBSVC_MATCH_PROTOCOL_ID) &&
++		    id->protocol_id != svc->prtcid)
++			continue;
++		if ((id->match_flags & TBSVC_MATCH_PROTOCOL_VERSION) &&
++		    id->protocol_version != svc->prtcvers)
++			continue;
++		if ((id->match_flags & TBSVC_MATCH_PROTOCOL_REVISION) &&
++		    id->protocol_revision != svc->prtcrevs)
++			continue;
++		return tbv_service_probe(svc, id);
++	}
++	return -ENODEV;
++}
++#endif
++
+ static struct tb_service_driver tbv_service_driver = {
+ 	.driver = {
+ 		.owner = THIS_MODULE,
+ 		.name = TBV_DRV_NAME,
+ 	},
++#ifdef TBV_TB_SERVICE_PROBE_WITHOUT_ID
++	.probe = tbv_service_probe_without_id,
++#else
+ 	.probe = tbv_service_probe,
++#endif
+ 	.remove = tbv_service_remove,
+ 	.id_table = tbv_service_ids,
+ };
+diff -ruN a/kernel/tbnet_minimal.c b/kernel/tbnet_minimal.c
+--- a/kernel/tbnet_minimal.c	2026-06-16 00:06:26.000000000 -0400
++++ b/kernel/tbnet_minimal.c	2026-12-11 15:49:54.636623168 -0500
+@@ -1421,8 +1421,12 @@
+ #endif
+ }
+ 
++#ifdef TBV_TB_SERVICE_PROBE_WITHOUT_ID
++static int tbv_tbnet_minimal_probe(struct tb_service *svc)
++#else
+ static int tbv_tbnet_minimal_probe(struct tb_service *svc,
+ 				   const struct tb_service_id *id)
++#endif
+ {
+ 	struct tbv_tbnet_identity *identity = tbv_tbnet_minimal_identity;
+ 	struct tb_xdomain *xd = tb_service_parent(svc);
