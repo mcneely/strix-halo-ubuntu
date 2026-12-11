@@ -62,5 +62,7 @@ sglang:
 
 test: vllm
 	docker compose -f $(ROOT)/docker-compose.yml up --abort-on-container-exit --exit-code-from install-files install-files
-	-docker compose -f $(ROOT)/docker-compose.yml up --abort-on-container-exit gpu
+	-VIDEO_GID=$$(getent group video | cut -d: -f3); RENDER_GID=$$(getent group render | cut -d: -f3); \
+	 VIDEO_GID=$${VIDEO_GID:-video} RENDER_GID=$${RENDER_GID:-render} \
+	 docker compose -f $(ROOT)/docker-compose.yml up --abort-on-container-exit gpu
 	@echo "gpu status is printed above and is not the make test result"

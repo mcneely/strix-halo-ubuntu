@@ -17,8 +17,10 @@ services:
     devices:
       - /dev/kfd
       - /dev/dri
+    # Docker 29.7.2 resolves group_add names against the image /etc/group, which
+    # lacks render; make test exports host GIDs so they match /dev/kfd and /dev/dri/renderD128.
     group_add:
-      - video
-      - render
+      - "${VIDEO_GID:-video}"
+      - "${RENDER_GID:-render}"
     volumes:
       - ./scripts/check-gpu.sh:/check.sh:ro
