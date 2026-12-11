@@ -4,9 +4,7 @@ set -eu
 require_ubuntu_2610
 kernel_ok
 
-if [ "$(id -u)" -ne 0 ]; then
-    exec sudo -- "$0" "$@"
-fi
+need_root "$@"
 
 apt-get update
 pkgs="build-essential cmake ninja-build git ca-certificates wget gpg \

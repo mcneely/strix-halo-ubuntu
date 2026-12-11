@@ -1,19 +1,18 @@
 # Ubuntu Server 26.10 installer for a Ryzen AI MAX+ 395 / Radeon 8060S (gfx1151).
-# Decisions are in MVP.md. Do not edit GRUB from this file.
+# Do not edit GRUB from this file.
 
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 SCRIPTS := $(ROOT)/scripts
 
-.PHONY: all help preflight host rocm xdna llama rdma rdma-load-ibverbs rdma-load-usb4 \
+.PHONY: all help preflight host rocm xdna llama rdma rdma-load-ibverbs \
 	strata unsloth mlx vllm lmstudio lemonade sglang test
 
-all: host rocm xdna llama rdma strata unsloth mlx vllm lmstudio lemonade sglang
+all: host rocm xdna llama rdma rdma-load-ibverbs strata unsloth mlx vllm lmstudio lemonade sglang
 
 help:
 	@echo "make all"
-	@echo "  host rocm xdna llama rdma strata unsloth mlx vllm lmstudio lemonade sglang"
+	@echo "  host rocm xdna llama rdma rdma-load-ibverbs strata unsloth mlx vllm lmstudio lemonade sglang"
 	@echo "make test    docker compose install check"
-	@echo "make rdma-load-ibverbs | rdma-load-usb4"
 
 preflight:
 	$(SCRIPTS)/preflight.sh
@@ -33,11 +32,8 @@ llama: rocm
 rdma: host
 	$(SCRIPTS)/rdma.sh install
 
-rdma-load-ibverbs:
+rdma-load-ibverbs: rdma
 	$(SCRIPTS)/rdma.sh load-ibverbs
-
-rdma-load-usb4:
-	$(SCRIPTS)/rdma.sh load-usb4
 
 strata:
 	$(SCRIPTS)/vendors.sh strata

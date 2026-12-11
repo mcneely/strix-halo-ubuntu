@@ -5,9 +5,7 @@
 set -eu
 . "$(dirname "$0")/common.sh"
 
-if [ "$(id -u)" -ne 0 ]; then
-    exec sudo --preserve-env=PREFIX,OPT,STATE "$0" "$@"
-fi
+need_root "$@"
 
 if ! command -v docker >/dev/null 2>&1; then
     apt-get update

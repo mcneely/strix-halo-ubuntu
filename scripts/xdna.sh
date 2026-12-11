@@ -3,9 +3,7 @@ set -eu
 . "$(dirname "$0")/common.sh"
 require_ubuntu_2610
 
-if [ "$(id -u)" -ne 0 ]; then
-    exec sudo -- "$0" "$@"
-fi
+need_root "$@"
 
 dpkg -s linux-firmware-amd-misc >/dev/null 2>&1 \
     || die "linux-firmware-amd-misc is not installed; run make host first"

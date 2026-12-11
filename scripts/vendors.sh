@@ -4,9 +4,7 @@ set -eu
 
 cmd=${1:?usage: vendors.sh strata|unsloth|mlx|vllm|lmstudio|lemonade}
 
-if [ "$(id -u)" -ne 0 ]; then
-    exec sudo --preserve-env=PREFIX,OPT,STATE,VLLM_IMAGE "$0" "$@"
-fi
+need_root "$@"
 install -d -m 0755 "$OPT" "$PREFIX/bin"
 
 case "$cmd" in

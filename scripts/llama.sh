@@ -11,9 +11,7 @@ tree_want=8c3e722fa3b52c6e08f4790977624210de7faf90
 tree="$SRC/llama.cpp"
 fork_cache="$SRC/forks/rdna-boosts"
 
-if [ "$(id -u)" -ne 0 ]; then
-    exec sudo --preserve-env=PREFIX,OPT,STATE "$0" "$@"
-fi
+need_root "$@"
 install -d -m 0755 "$SRC" "$fork_cache"
 
 # Scope git safe.directory to the build tree and the fork cache only.
@@ -61,9 +59,9 @@ if not os.environ["BASE"].startswith(base) and not base.startswith(os.environ["B
 if got_tree != os.environ["TREE_WANT"]:
     sys.stderr.write("release.json tree %s disagrees with pinned %s\n" % (got_tree, os.environ["TREE_WANT"]))
     sys.exit(1)
-' || die "release.json does not match the pins recorded in PLAN.md"
+' || die "release.json does not match the pins recorded in this script"
 
-# Materialise the patches/ directory from the tag (never touch research/).
+# Materialise the patches/ directory from the tag.
 rm -rf "$fork_cache/patches"
 git -C "$fork_cache" archive "refs/tags/$tag" patches/ | tar -x -C "$fork_cache"
 
@@ -71,7 +69,7 @@ git -C "$fork_cache" archive "refs/tags/$tag" patches/ | tar -x -C "$fork_cache"
 p00=$(ls "$fork_cache/patches"/00*.patch 2>/dev/null | sort)
 p03=$(ls "$fork_cache/patches"/03*.patch 2>/dev/null | sort)
 count=$( { echo "$p00"; echo "$p03"; } | grep -c . )
-[ "$count" -eq 20 ] || die "default series has $count patches, want 20 (PLAN.md)"
+[ "$count" -eq 20 ] || die "default series has $count patches, want 20"
 for f in $p00 $p03; do
     case "$f" in
         */00*.patch|*/03*.patch) ;;

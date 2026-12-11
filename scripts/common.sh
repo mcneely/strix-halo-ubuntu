@@ -18,7 +18,7 @@ die() {
 
 need_root() {
     if [ "$(id -u)" -ne 0 ]; then
-        exec sudo -- "$0" "$@"
+        exec sudo --preserve-env=PREFIX,OPT,STATE,VLLM_IMAGE,HSA_OVERRIDE_GFX_VERSION,ROC_KEY_URL,ROC_KEYRING,ROC_URI,GH_TOKEN,GITHUB_TOKEN "$0" "$@"
     fi
 }
 

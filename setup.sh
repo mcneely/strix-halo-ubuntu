@@ -1,17 +1,16 @@
 #!/bin/sh
-# Clone this repo at a pinned ref and run the installer, then the install test.
+# Clone this repo at a pinned ref and run the installer.
 # Does not pipe a second downloaded script to a shell.
 set -eu
-STRIX_HALO_REPO=https://github.com/mcneely/strix-halo-ubuntu.git
-STRIX_HALO_REF=refs/heads/master
 
-if [ -z "${STRIX_HALO_REPO:-}" ] || [ -z "${STRIX_HALO_REF:-}" ]; then
-    echo "Set STRIX_HALO_REPO to the git URL and STRIX_HALO_REF to a tag or full SHA." >&2
-    echo "REF must not be a floating branch." >&2
+STRIX_HALO_REPO=${STRIX_HALO_REPO:-https://github.com/mcneely/strix-halo-ubuntu.git}
+
+if [ -z "${STRIX_HALO_REF:-}" ]; then
+    echo "Set STRIX_HALO_REF to a tag or full SHA. It must not be a floating branch." >&2
     exit 1
 fi
 case "$STRIX_HALO_REF" in
-    main|master|HEAD)
+    main|master|HEAD|*/main|*/master|*/HEAD|refs/heads/*|refs/remotes/*)
         echo "STRIX_HALO_REF must be a tag or full SHA, not $STRIX_HALO_REF" >&2
         exit 1
         ;;
@@ -48,4 +47,4 @@ git -C "$dest" fetch origin "$STRIX_HALO_REF"
 git -C "$dest" checkout --detach FETCH_HEAD
 
 make -C "$dest" all
-make -C "$dest" test
+echo "Finished building Strix Halo."

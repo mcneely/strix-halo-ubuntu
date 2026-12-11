@@ -3,9 +3,7 @@ set -eu
 . "$(dirname "$0")/common.sh"
 require_ubuntu_2610
 
-if [ "$(id -u)" -ne 0 ]; then
-    exec sudo -- "$0" "$@"
-fi
+need_root "$@"
 
 install -d -m 0755 /etc/apt/keyrings /etc/apt/sources.list.d
 tmp=$(mktemp)
