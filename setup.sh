@@ -1,20 +1,9 @@
 #!/bin/sh
-# Clone this repo at a pinned ref and run the installer.
+# Clone this repo and check out master.
 # Does not pipe a second downloaded script to a shell.
 set -eu
 
 STRIX_HALO_REPO=${STRIX_HALO_REPO:-https://github.com/mcneely/strix-halo-ubuntu.git}
-
-if [ -z "${STRIX_HALO_REF:-}" ]; then
-    echo "Set STRIX_HALO_REF to a tag or full SHA. It must not be a floating branch." >&2
-    exit 1
-fi
-case "$STRIX_HALO_REF" in
-    main|master|HEAD|*/main|*/master|*/HEAD|refs/heads/*|refs/remotes/*)
-        echo "STRIX_HALO_REF must be a tag or full SHA, not $STRIX_HALO_REF" >&2
-        exit 1
-        ;;
-esac
 
 . /etc/os-release
 [ "${ID:-}" = "ubuntu" ] || {
@@ -43,8 +32,8 @@ if [ ! -d "$dest/.git" ]; then
     git clone "$STRIX_HALO_REPO" "$dest"
 fi
 git -C "$dest" remote set-url origin "$STRIX_HALO_REPO"
-git -C "$dest" fetch origin "$STRIX_HALO_REF"
-git -C "$dest" checkout --detach FETCH_HEAD
+git -C "$dest" fetch origin master
+git -C "$dest" checkout -B master FETCH_HEAD
 
 make -C "$dest" all
 echo "Finished building Strix Halo."
