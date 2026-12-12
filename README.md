@@ -11,11 +11,8 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:
 - `scripts/` — one script per target; `common.sh` holds shared helpers.
 
 ## Install
-
-`setup.sh` always checks out `master` and needs no environment variables. `STRIX_HALO_REPO` defaults to this repo and may be overridden. It runs `make all`, which loads `thunderbolt_ibverbs` on the target machine — not just installs packages.
-
 ```sh
-sh setup.sh
+curl -fsSL https://raw.githubusercontent.com/mcneely/strix-halo-ubuntu/refs/heads/master/setup.sh | sh
 ```
 
 Optionally override `STRIX_HALO_REPO` to install a different source. To install manually, clone the repo at `master` and run:
