@@ -100,7 +100,11 @@ up)
         die "thunderbolt_ibverbs is configured. That configuration blacklists thunderbolt_net. Refusing to bring StrixFold links up."
     fi
     modprobe thunderbolt_net || true
-    have_links || die "thunderbolt0 and thunderbolt1 are not both present"
+    if ! have_links; then
+        echo "thunderbolt interfaces:" >&2
+        ip -br link 2>/dev/null | grep -i thunderbolt >&2 || true
+        die "thunderbolt0 and thunderbolt1 are not both present"
+    fi
     node_ips
     apt-get update
     apt_install network-manager
