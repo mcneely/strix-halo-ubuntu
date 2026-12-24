@@ -17,7 +17,7 @@ help:
 	@echo "make test    throwaway QEMU VM runs make all; does not modify the host"
 
 preflight:
-	chmod +x "$dest/scripts/*.sh"
+	chmod +x $(SCRIPTS)/*.sh
 	$(SCRIPTS)/preflight.sh
 
 host: preflight strixfold-setup
