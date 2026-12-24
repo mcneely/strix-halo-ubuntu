@@ -30,6 +30,7 @@ unsloth)
     url=$(gh_asset unslothai/unsloth 'Unsloth-Desktop-Ubuntu\.deb$')
     work=$(mktemp -d)
     download "$url" "$work/unsloth.deb"
+    deb_readable "$work/unsloth.deb"
     apt-get install -y "$work/unsloth.deb"
     rm -rf "$work"
     ;;
@@ -113,6 +114,7 @@ raise SystemExit(1)
     download "$url" "$work/lemonade.asset"
     case "$url" in
         *.deb)
+            deb_readable "$work/lemonade.asset"
             apt-get install -y "$work/lemonade.asset"
             ;;
         *)

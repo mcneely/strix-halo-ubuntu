@@ -35,6 +35,7 @@ install_provider() {
     provider_work=$(mktemp -d)
     provider_url=$(gh_asset hellas-ai/thunderbolt-ibverbs 'usb4-rdma-provider_.*_amd64\.deb$')
     download "$provider_url" "$provider_work/usb4-rdma-provider.deb"
+    deb_readable "$provider_work/usb4-rdma-provider.deb"
     DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall --allow-downgrades \
         -o Dpkg::Options::=--force-confnew \
         "$provider_work/usb4-rdma-provider.deb" \

@@ -146,6 +146,18 @@ apt_install() {
     DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
 }
 
+# mktemp dirs are mode 700, so apt's _apt user cannot read a deb stored there
+# and falls back to an unsandboxed root download.
+deb_readable() {
+    local deb dir
+    for deb in "$@"; do
+        [ -f "$deb" ] || die "deb not found: $deb"
+        dir=$(dirname "$deb")
+        chmod a+rx "$dir"
+        chmod a+r "$deb"
+    done
+}
+
 gh_api() {
     # gh_api <url>
     # Fetch <url> and print the response body to stdout.

@@ -31,6 +31,7 @@ if [ "$os_name" = "debian" ]; then
     if [ -n "$suite" ]; then
         echo "installing gufo from the Debian APT repo (suite $suite)"
         curl -fsSLo /tmp/gufo-keyring.deb https://apt.gufo.blog/gufo-archive-keyring.deb
+        deb_readable /tmp/gufo-keyring.deb
         apt-get install -y /tmp/gufo-keyring.deb
         rm -f /tmp/gufo-keyring.deb
         if [ "$suite" = "forky" ]; then
