@@ -107,7 +107,11 @@ install)
         rdma-core perftest curl ca-certificates
     install_provider
     if module_loaded; then
-        modprobe -r thunderbolt_ibverbs || die "module loaded during install; refusing to leave it loaded"
+        # modprobe -r also tries to remove ib_uverbs, and that fails while any
+        # RDMA client still has it open. Remove only thunderbolt_ibverbs.
+        if ! rmmod thunderbolt_ibverbs; then
+            die "thunderbolt_ibverbs is loaded and could not be removed. Close whatever is using it, then rerun make rdma."
+        fi
     fi
     install_module
     echo "rdma installed from donnerkeule ${DONNERKEULE_REV}. thunderbolt_ibverbs was not loaded. thunderbolt_net was not blacklisted."
