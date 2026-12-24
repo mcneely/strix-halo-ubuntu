@@ -134,6 +134,9 @@ export HIP_PATH="$(hipconfig -R)"
 rm -rf "$tree/build"
 # shellcheck disable=SC2086
 cmake -S "$tree" -B "$tree/build" -G Ninja $cmake_args
-cmake --build "$tree/build" -j "$(nproc)"
+jobs=$(build_jobs)
+ensure_build_swap
+echo "building llama.cpp with $jobs jobs"
+cmake --build "$tree/build" -j "$jobs"
 cmake --install "$tree/build"
 echo "llama.cpp ${tag} installed to ${PREFIX}"

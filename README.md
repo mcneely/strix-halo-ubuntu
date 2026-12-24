@@ -5,9 +5,9 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:
 ## Layout
 
 - `AGENTS.md` — conventions agents must follow in this repo.
-- `Makefile` — targets: `all`, `preflight`, `host`, `rocm`, `xdna`, `llama`, `rdma`, `rdma-load-ibverbs`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`, `test`.
+- `Makefile` — targets: `all`, `preflight`, `host`, `rocm`, `xdna`, `llama`, `rdma`, `gaia`, `gufo`, `strixfold`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`, `test`. `rdma-load-ibverbs` and `strixfold-up` are not part of `all`.
 - `setup.sh` — clones this repo at `master` and runs `make all`. Does not run `make test`.
-- `docker-compose.yml` — install check target; does not load a RDMA module.
+- `docs/testing.md` — `make test` runs `make all` in a throwaway QEMU VM. `make qemu-install` installs the host packages that VM needs. Neither is part of `make all`.
 - `scripts/` — one script per target; `common.sh` holds shared helpers.
 
 ## Install
@@ -31,5 +31,5 @@ make all
 ## Notes
 
 - Device access is via the `render` and `video` groups; changes to group membership need a re-login.
-- `make test` is separate: it requires Docker and the GPU, and does not load a RDMA module.
-- `make all` installs RDMA (`rdma`) and then loads `thunderbolt_ibverbs` via `rdma-load-ibverbs`.
+- `make test` boots a throwaway QEMU VM and runs `make all` there (see `docs/testing.md`). It does not change this machine. Without the gfx1151 device and Thunderbolt fabric the guest fails; that failure is the result.
+- `make all` installs RDMA and StrixFold and does not load either. `thunderbolt_ibverbs` blacklists `thunderbolt_net`; StrixFold's `thunderbolt0`/`thunderbolt1` links need that driver. `make rdma-load-ibverbs` and `make strixfold-up` each refuse while the other is active.

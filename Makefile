@@ -4,20 +4,22 @@
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 SCRIPTS := $(ROOT)/scripts
 
-.PHONY: all help preflight host rocm xdna llama rdma rdma-load-ibverbs \
-	strata unsloth mlx vllm lmstudio lemonade sglang test
+.PHONY: all help preflight host rocm xdna llama rdma rdma-load-ibverbs strata unsloth mlx vllm lmstudio lemonade sglang gaia gufo strixfold strixfold-up qemu-install test
 
-all: host rocm xdna llama rdma rdma-load-ibverbs strata unsloth mlx vllm lmstudio lemonade sglang
+all: host rocm xdna llama rdma gaia gufo strixfold strata unsloth mlx vllm lmstudio lemonade sglang
 
 help:
 	@echo "make all"
-	@echo "  host rocm xdna llama rdma rdma-load-ibverbs strata unsloth mlx vllm lmstudio lemonade sglang"
-	@echo "make test    docker compose install check"
+	@echo "  host rocm xdna llama rdma gaia gufo strixfold strata unsloth mlx vllm lmstudio lemonade sglang"
+	@echo "make rdma-load-ibverbs   load thunderbolt_ibverbs; refuses while thunderbolt_net is up"
+	@echo "make strixfold-up        bring up thunderbolt0/1; refuses while thunderbolt_ibverbs is configured"
+	@echo "make qemu-install      host packages for make test (qemu-system-x86, qemu-utils, xorriso); not part of make all"
+	@echo "make test    throwaway QEMU VM runs make all; does not modify the host"
 
 preflight:
 	$(SCRIPTS)/preflight.sh
 
-host: preflight
+host: preflight strixfold-setup
 	$(SCRIPTS)/host.sh
 
 rocm: preflight
@@ -56,9 +58,20 @@ lemonade:
 sglang:
 	$(SCRIPTS)/sglang.sh
 
-test: vllm
-	docker compose -f $(ROOT)/docker-compose.yml up --abort-on-container-exit --exit-code-from install-files install-files
-	-VIDEO_GID=$$(getent group video | cut -d: -f3); RENDER_GID=$$(getent group render | cut -d: -f3); \
-	 VIDEO_GID=$${VIDEO_GID:-video} RENDER_GID=$${RENDER_GID:-render} \
-	 docker compose -f $(ROOT)/docker-compose.yml up --abort-on-container-exit gpu
-	@echo "gpu status is printed above and is not the make test result"
+strixfold-setup:
+	$(SCRIPTS)/strixfold.sh setup
+
+strixfold:
+	$(SCRIPTS)/strixfold.sh up
+
+gaia: preflight
+	$(SCRIPTS)/gaia.sh
+
+gufo: preflight
+	$(SCRIPTS)/gufo.sh
+
+qemu-install:
+	$(ROOT)/test/qemu-install.sh
+
+test:
+	$(ROOT)/test/vm.sh

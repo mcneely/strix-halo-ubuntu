@@ -11,6 +11,62 @@ ROC_KEYRING="${ROC_KEYRING:-/etc/apt/keyrings/amdrocm.gpg}"
 ROC_URI="${ROC_URI:-https://stable.repo.amd.com/rocm/core/packages/ubuntu2604/}"
 VLLM_IMAGE="${VLLM_IMAGE:-rocm/vllm:rocm10.2.0_ubuntu24.04_py3.14-pytorch_2.14.0_vllm-0.32.0}"
 
+# cloud-init leaves HOME unset. Git then exits 128: fatal: $HOME not set.
+if [ -z "${HOME:-}" ]; then
+    HOME=$(getent passwd "$(id -un)" | cut -d: -f6)
+    if [ -z "$HOME" ]; then
+        if [ "$(id -u)" -eq 0 ]; then
+            HOME=/root
+        else
+            echo "error: HOME is unset and $(id -un) has no passwd home" >&2
+            exit 1
+        fi
+    fi
+    export HOME
+fi
+
+# A gfx1151 device link is killed when several run at once. Count jobs from
+# total RAM, 4G each, not from MemAvailable (that drops once the link starts).
+build_jobs() {
+    local total_kb jobs n
+    total_kb=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo)
+    jobs=1
+    if [ -n "$total_kb" ]; then
+        jobs=$((total_kb / 1024 / 4096))
+        if [ "$jobs" -lt 1 ]; then
+            jobs=1
+        fi
+    fi
+    n=$(nproc 2>/dev/null || echo 1)
+    if [ "$jobs" -gt "$n" ]; then
+        jobs=$n
+    fi
+    printf '%s\n' "$jobs"
+}
+
+# One device link still needs more RAM than a 6G guest has. Swap is on disk.
+ensure_build_swap() {
+    local total_kb swapfile
+    total_kb=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo)
+    if [ -n "$total_kb" ] && [ "$total_kb" -ge $((12 * 1024 * 1024)) ]; then
+        return 0
+    fi
+    if swapon --show 2>/dev/null | grep -q .; then
+        return 0
+    fi
+    swapfile=$STATE/build.swap
+    install -d -m 0755 "$STATE"
+    if [ ! -f "$swapfile" ]; then
+        if ! fallocate -l 8G "$swapfile" 2>/dev/null; then
+            dd if=/dev/zero of="$swapfile" bs=1M count=8192 status=none
+        fi
+        chmod 600 "$swapfile"
+        mkswap "$swapfile" >/dev/null
+    fi
+    swapon "$swapfile"
+    echo "build swap on $swapfile"
+}
+
 die() {
     echo "error: $*" >&2
     exit 1
@@ -18,7 +74,7 @@ die() {
 
 need_root() {
     if [ "$(id -u)" -ne 0 ]; then
-        exec sudo --preserve-env=PREFIX,OPT,STATE,VLLM_IMAGE,HSA_OVERRIDE_GFX_VERSION,ROC_KEY_URL,ROC_KEYRING,ROC_URI,GH_TOKEN,GITHUB_TOKEN "$0" "$@"
+        exec sudo --preserve-env=PREFIX,OPT,STATE,VLLM_IMAGE,HSA_OVERRIDE_GFX_VERSION,ROC_KEY_URL,ROC_KEYRING,ROC_URI,GH_TOKEN,GITHUB_TOKEN,STRIX_NODE,TBV_ADDR "$0" "$@"
     fi
 }
 
