@@ -4,7 +4,6 @@
 # Does not edit GRUB and does not install Debian rex packages.
 #
 # setup  packages, pinned Zig 0.17.0, clone. Does not bring links up.
-# up     thunderbolt0/1 profiles. Refuses while thunderbolt_ibverbs is configured.
 # venv   fails closed: Ubuntu 26.10 publishes no python3.13 package.
 # build  not part of make all.
 set -eu
@@ -28,28 +27,6 @@ own() {
     if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
         chown -R "$SUDO_USER:" "$@"
     fi
-}
-
-ibverbs_configured() {
-    if grep -q '^thunderbolt_ibverbs ' /proc/modules 2>/dev/null; then
-        return 0
-    fi
-    if [ -f /etc/modprobe.d/thunderbolt-ibverbs.conf ]; then
-        return 0
-    fi
-    return 1
-}
-
-have_links() {
-    [ -d /sys/class/net/thunderbolt0 ] && [ -d /sys/class/net/thunderbolt1 ]
-}
-
-node_ips() {
-    case "${STRIX_NODE:-0}" in
-        0) ip_a=10.40.0.1; ip_b=10.40.1.1 ;;
-        1) ip_a=10.40.0.2; ip_b=10.40.1.2 ;;
-        *) die "STRIX_NODE must be 0 or 1" ;;
-    esac
 }
 
 case "$mode" in
@@ -92,36 +69,7 @@ setup)
         git clone "$REPO_URL" "$home/tfp/src/TensorFold"
         own "$home/tfp"
     fi
-    echo "strixfold setup installed under $home. Links are not up. make strixfold-up brings them up and refuses while thunderbolt_ibverbs is configured. strixfold.sh venv fails closed without python3.13."
-    ;;
-up)
-    need_root up
-    if ibverbs_configured; then
-        die "thunderbolt_ibverbs is configured. That configuration blacklists thunderbolt_net. Refusing to bring StrixFold links up."
-    fi
-    modprobe thunderbolt_net || true
-    if ! have_links; then
-        echo "thunderbolt interfaces:" >&2
-        ip -br link 2>/dev/null | grep -i thunderbolt >&2 || true
-        die "thunderbolt0 and thunderbolt1 are not both present"
-    fi
-    node_ips
-    apt-get update
-    apt_install network-manager
-    install -d -m 0755 /etc/NetworkManager/conf.d
-    cat > /etc/NetworkManager/conf.d/strixfold.conf <<'EOF'
-[keyfile]
-unmanaged-devices=*,except:interface-name:thunderbolt0,except:interface-name:thunderbolt1
-EOF
-    if ! nmcli -g connection.id connection show usb4-a >/dev/null 2>&1; then
-        nmcli con add type ethernet ifname thunderbolt0 con-name usb4-a \
-            ipv4.method manual ipv4.addresses "${ip_a}/24" ethernet.mtu 1500 ipv6.method disabled
-    fi
-    if ! nmcli -g connection.id connection show usb4-b >/dev/null 2>&1; then
-        nmcli con add type ethernet ifname thunderbolt1 con-name usb4-b \
-            ipv4.method manual ipv4.addresses "${ip_b}/24" ethernet.mtu 1500 ipv6.method disabled
-    fi
-    echo "strixfold links configured for STRIX_NODE=${STRIX_NODE:-0} (${ip_a}, ${ip_b})."
+    echo "strixfold setup installed under $home. Links are not up. make thunderbolt-net runs thunderbolt.sh net and refuses while thunderbolt_ibverbs is configured. strixfold.sh venv fails closed without python3.13."
     ;;
 venv)
     if ! command -v python3.13 >/dev/null 2>&1; then
@@ -133,6 +81,6 @@ build)
     die "strixfold build is not part of make all. It needs the gfx1151 GPU and the Python 3.13 input venv, which Ubuntu 26.10 does not provide."
     ;;
 *)
-    die "unknown strixfold mode: $mode (want setup|up|venv|build)"
+    die "unknown strixfold mode: $mode (want setup|venv|build)"
     ;;
 esac

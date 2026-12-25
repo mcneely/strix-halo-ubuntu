@@ -13,16 +13,6 @@ module_loaded() {
     grep -q '^thunderbolt_ibverbs ' /proc/modules 2>/dev/null
 }
 
-net_active() {
-    if grep -q '^thunderbolt_net ' /proc/modules 2>/dev/null; then
-        return 0
-    fi
-    if [ -d /sys/class/net/thunderbolt0 ] || [ -d /sys/class/net/thunderbolt1 ]; then
-        return 0
-    fi
-    return 1
-}
-
 ibverbs_built() {
     modinfo -k "$(uname -r)" -n thunderbolt_ibverbs >/dev/null 2>&1
 }
@@ -57,49 +47,24 @@ install_module() {
     [ "$got" = "$DONNERKEULE_REV" ] || die "donnerkeule HEAD is $got, want $DONNERKEULE_REV"
     # Do not run `make dkms-version`: it rewrites PACKAGE_VERSION via git describe.
     make -C "$tree" dkms-remove >/dev/null 2>&1 || true
-    make -C "$tree" dkms-add
-    make -C "$tree" dkms-build
-    make -C "$tree" dkms-install
+    install_strix_halo "$tree"
     depmod -a "$(uname -r)"
     ibverbs_built || die "thunderbolt_ibverbs is not in /lib/modules/$(uname -r) after dkms install"
 }
 
-write_load_config() {
-    addr=${TBV_ADDR:-192.168.240.1}
-    install -d -m 0755 /etc/modprobe.d /etc/modules-load.d /etc/NetworkManager/conf.d
-    cat > /etc/modprobe.d/thunderbolt-ibverbs.conf <<EOF
-blacklist thunderbolt_net
-options thunderbolt_ibverbs roce_netdev=tbv0
-EOF
-    printf '%s\n' thunderbolt_ibverbs > /etc/modules-load.d/thunderbolt-ibverbs.conf
-    cat > /etc/NetworkManager/conf.d/thunderbolt-ibverbs.conf <<'EOF'
-[keyfile]
-unmanaged-devices=*,except:interface-name:tbv0
-EOF
-    apt_install network-manager
-    if ! nmcli -g connection.id connection show tbv0 >/dev/null 2>&1; then
-        nmcli connection add type dummy ifname tbv0 con-name tbv0 \
-            ipv4.method manual ipv4.addresses "${addr}/24" ipv6.method disabled
-    fi
-    rule_src=/usr/lib/udev/rules.d/60-rdma-persistent-naming.rules
-    rule_dst=/etc/udev/rules.d/60-rdma-persistent-naming.rules
-    if [ -f "$rule_dst" ]; then
-        :
-    elif [ -f "$rule_src" ]; then
-        install -d -m 0755 /etc/udev/rules.d
-        cp "$rule_src" "$rule_dst"
-    else
-        die "rdma persistent naming rules are not installed"
-    fi
-    if grep -q 'KERNEL!="usb4_rdma\*"' "$rule_dst"; then
-        :
-    elif grep -q 'KERNEL!="hfi1\*", PROGRAM="rdma_rename %k NAME_FALLBACK"' "$rule_dst"; then
-        sed -i 's/KERNEL!="hfi1\*", PROGRAM="rdma_rename %k NAME_FALLBACK"/KERNEL!="hfi1*", KERNEL!="usb4_rdma*", PROGRAM="rdma_rename %k NAME_FALLBACK"/' "$rule_dst"
-    else
-        die "udev rule in $rule_dst does not match the expected rdma_rename line"
-    fi
+# tools/install-strix-halo.sh at DONNERKEULE_REV. No flags: ringfix stays on,
+# and USB4 H2H stays on so that script skips every board except AXB35-02.
+# It does not load thunderbolt_ibverbs. This repo does not edit GRUB, so the
+# tested amd_iommu / amdgpu.gttsize / ttm.pages_limit boot line is not applied.
+install_strix_halo() {
+    local tree script
+    tree=$1
+    script=$tree/tools/install-strix-halo.sh
+    [ -f "$script" ] || die "donnerkeule ${DONNERKEULE_REV} is missing tools/install-strix-halo.sh"
+    bash "$script"
 }
 
+if [ "${RDMA_SOURCE_ONLY:-}" != 1 ]; then
 case "$mode" in
 install)
     need_root install
@@ -115,20 +80,10 @@ install)
         fi
     fi
     install_module
-    echo "rdma installed from donnerkeule ${DONNERKEULE_REV}. thunderbolt_ibverbs was not loaded. thunderbolt_net was not blacklisted."
-    ;;
-load-ibverbs)
-    need_root load-ibverbs
-    if net_active; then
-        die "thunderbolt_net or thunderbolt0/1 is active. StrixFold uses that driver. Refusing to load thunderbolt_ibverbs."
-    fi
-    if ! ibverbs_built; then
-        die "thunderbolt_ibverbs is not built. Run: make rdma"
-    fi
-    write_load_config
-    modprobe thunderbolt_ibverbs
+    echo "rdma installed from donnerkeule ${DONNERKEULE_REV} via tools/install-strix-halo.sh (thunderbolt-ringfix; USB4 H2H only when the board is AXB35-02). thunderbolt_ibverbs was not loaded. thunderbolt_net was not blacklisted. The kernel command line was not changed."
     ;;
 *)
     die "unknown rdma mode: $mode"
     ;;
 esac
+fi

@@ -5,7 +5,7 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:
 ## Layout
 
 - `AGENTS.md` — conventions agents must follow in this repo.
-- `Makefile` — targets: `all`, `preflight`, `host`, `rocm`, `xdna`, `llama`, `rdma`, `gaia`, `gufo`, `strixfold`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`, `test`. `rdma-load-ibverbs` and `strixfold-up` are not part of `all`.
+- `Makefile` — `all` depends on `host`, `rocm`, `xdna`, `llama`, `rdma`, `gaia`, `gufo`, `thunderbolt-net`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`. `rdma` runs `scripts/rdma.sh install`. `host` depends on `strixfold`, which runs `scripts/strixfold.sh setup`. `thunderbolt-net` runs `scripts/thunderbolt.sh net`. `thunderbolt-ibverbs` and `thunderbolt-toggle` are not dependencies of `all`.
 - `setup.sh` — clones this repo at `master` and runs `make all`. Does not run `make test`.
 - `docs/testing.md` — `make test` runs `make all` in a throwaway QEMU VM. `make qemu-install` installs the host packages that VM needs. Neither is part of `make all`.
 - `scripts/` — one script per target; `common.sh` holds shared helpers.
@@ -32,4 +32,5 @@ make all
 
 - Device access is via the `render` and `video` groups; changes to group membership need a re-login.
 - `make test` boots a throwaway QEMU VM and runs `make all` there (see `docs/testing.md`). It does not change this machine. Without the gfx1151 device and Thunderbolt fabric the guest fails; that failure is the result.
-- `make all` installs RDMA and StrixFold and does not load either. `thunderbolt_ibverbs` blacklists `thunderbolt_net`; StrixFold's `thunderbolt0`/`thunderbolt1` links need that driver. `make rdma-load-ibverbs` and `make strixfold-up` each refuse while the other is active.
+- `make rdma` checks out donnerkeule and runs `tools/install-strix-halo.sh` with no flags: `thunderbolt_ibverbs`, `thunderbolt-ringfix`, and USB4 H2H only when the board name is `AXB35-02` (Bosgame M5). It does not load `thunderbolt_ibverbs`, does not blacklist `thunderbolt_net`, and does not change the kernel command line.
+- `make all` runs that install. It also runs `thunderbolt.sh net` because `thunderbolt-net` is part of `all`. `make thunderbolt-ibverbs` is not part of `all`. `make thunderbolt-toggle` tears the active side down and starts the other, or releases both when the side is off. It is not part of `all`.

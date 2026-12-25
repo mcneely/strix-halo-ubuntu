@@ -24,9 +24,11 @@ tested there. The VM is disposable; `test/vm.sh` deletes the overlay on exit.
 4. Serves an archive of `Makefile`, `setup.sh`, `AGENTS.md`, `README.md`,
    `scripts/`, `patches/`, `docs/`, and `test/` to the guest.
 5. The guest grows its root filesystem, then `test/guest-run.sh` runs `make all`.
-   `make all` does not load `thunderbolt_ibverbs` or bring up the StrixFold
-   links. `make rdma-load-ibverbs` and `make strixfold-up` refuse each other
-   and are not part of `make all`.
+   `make all` runs `rdma.sh install` (donnerkeule's Strix Halo installer: it
+   does not load `thunderbolt_ibverbs`). It also runs `thunderbolt.sh net`
+   because `thunderbolt-net` is part of `make all`. `make thunderbolt-ibverbs` and
+   `make thunderbolt-toggle` are not part of `make all`.
+   USB4 H2H runs only when the board name is `AXB35-02`; this guest is not that board.
 6. The guest prints `GUEST-RESULT: PASS` only when `make all` exits 0, or
    `GUEST-RESULT: FAIL` otherwise, then powers off.
 

@@ -4,15 +4,17 @@
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 SCRIPTS := $(ROOT)/scripts
 
-.PHONY: all help preflight host rocm xdna llama rdma rdma-load-ibverbs strata unsloth mlx vllm lmstudio lemonade sglang gaia gufo strixfold strixfold-up qemu-install test
+.PHONY: all help preflight host rocm xdna llama rdma thunderbolt-ibverbs thunderbolt-net strata unsloth mlx vllm lmstudio lemonade sglang gaia gufo strixfold thunderbolt-toggle qemu-install test
 
-all: host rocm xdna llama rdma gaia gufo strixfold strata unsloth mlx vllm lmstudio lemonade sglang
+all: host rocm xdna llama rdma gaia gufo thunderbolt-net strata unsloth mlx vllm lmstudio lemonade sglang
 
 help:
 	@echo "make all"
-	@echo "  host rocm xdna llama rdma gaia gufo strixfold strata unsloth mlx vllm lmstudio lemonade sglang"
-	@echo "make rdma-load-ibverbs   load thunderbolt_ibverbs; refuses while thunderbolt_net is up"
-	@echo "make strixfold-up        bring up thunderbolt0/1; refuses while thunderbolt_ibverbs is configured"
+	@echo "  host rocm xdna llama rdma gaia gufo thunderbolt-net strata unsloth mlx vllm lmstudio lemonade sglang"
+	@echo "make rdma                 donnerkeule Strix Halo install (ringfix; USB4 H2H only on AXB35-02). Does not load thunderbolt_ibverbs."
+	@echo "make thunderbolt-ibverbs  thunderbolt.sh ibverbs; refuses while thunderbolt_net is up"
+	@echo "make thunderbolt-net      thunderbolt.sh net; refuses while thunderbolt_ibverbs is configured"
+	@echo "make thunderbolt-toggle   switch between thunderbolt_ibverbs and thunderbolt_net"
 	@echo "make qemu-install      host packages for make test (qemu-system-x86, qemu-utils, xorriso); not part of make all"
 	@echo "make test    throwaway QEMU VM runs make all; does not modify the host"
 
@@ -20,7 +22,7 @@ preflight:
 	chmod +x $(SCRIPTS)/*.sh
 	$(SCRIPTS)/preflight.sh
 
-host: preflight strixfold-setup
+host: preflight strixfold
 	$(SCRIPTS)/host.sh
 
 rocm: preflight
@@ -35,8 +37,8 @@ llama: rocm
 rdma: host
 	$(SCRIPTS)/rdma.sh install
 
-rdma-load-ibverbs: rdma
-	$(SCRIPTS)/rdma.sh load-ibverbs
+thunderbolt-ibverbs: rdma
+	$(SCRIPTS)/thunderbolt.sh ibverbs
 
 strata:
 	$(SCRIPTS)/vendors.sh strata
@@ -59,11 +61,14 @@ lemonade:
 sglang:
 	$(SCRIPTS)/sglang.sh
 
-strixfold-setup:
+strixfold:
 	$(SCRIPTS)/strixfold.sh setup
 
-strixfold:
-	$(SCRIPTS)/strixfold.sh up
+thunderbolt-net:
+	$(SCRIPTS)/thunderbolt.sh net
+
+thunderbolt-toggle:
+	$(SCRIPTS)/thunderbolt.sh toggle
 
 gaia: preflight
 	$(SCRIPTS)/gaia.sh
