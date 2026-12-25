@@ -29,11 +29,11 @@ sudo apt-get install -y git ca-certificates make build-essential cmake ninja-bui
 dest=${1:-"$HOME/strix-halo-ubuntu"}
 mkdir -p "$(dirname "$dest")"
 if [ ! -d "$dest/.git" ]; then
-    git clone "$STRIX_HALO_REPO" "$dest"
+    git clone --depth=1 --branch=master "$STRIX_HALO_REPO" "$dest"
 fi
 git -C "$dest" remote set-url origin "$STRIX_HALO_REPO"
 git -C "$dest" fetch origin master
-git -C "$dest" checkout -B master FETCH_HEAD
+git -C --depth=1 "$dest" checkout -B master FETCH_HEAD
 
 make -C "$dest" all
 echo "Finished building Strix Halo."
