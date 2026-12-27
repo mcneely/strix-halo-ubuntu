@@ -1,11 +1,11 @@
 # strix-halo-ubuntu
 
-Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:1586, gfx1151) machine. No Nix. No GRUB edits.
+Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:1586, gfx1151) machine. No Nix. `host.sh` sets one GRUB cmdline line: `quiet amdgpu.gttsize=126976 ttm.pages_limit=32505856`.
 
 ## Layout
 
 - `AGENTS.md` — conventions agents must follow in this repo.
-- `Makefile` — `all` depends on `host`, `rocm`, `xdna`, `llama`, `rdma`, `gaia`, `gufo`, `thunderbolt-net`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`. `rdma` runs `scripts/rdma.sh install`. `host` depends on `strixfold`, which runs `scripts/strixfold.sh setup`. `thunderbolt-net` runs `scripts/thunderbolt.sh net`. `thunderbolt-ibverbs` and `thunderbolt-toggle` are not dependencies of `all`.
+- `Makefile` — `all` depends on `rocm`, `xdna`, `llama`, `rdma`, `gaia`, `gufo`, `thunderbolt-net`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`, `strixfold`, `host`, in that order. `strixfold` runs `scripts/strixfold.sh setup`. `host` runs `scripts/host.sh` and is last. `rdma` runs `scripts/rdma.sh install`. `thunderbolt-net` runs `scripts/thunderbolt.sh net`. `thunderbolt-ibverbs` and `thunderbolt-toggle` are not dependencies of `all`.
 - `setup.sh` — clones this repo at `master` and runs `make all`. Does not run `make test`.
 - `docs/testing.md` — `make test` runs `make all` in a throwaway QEMU VM. `make qemu-install` installs the host packages that VM needs. Neither is part of `make all`.
 - `scripts/` — one script per target; `common.sh` holds shared helpers.

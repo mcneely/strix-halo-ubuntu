@@ -26,11 +26,13 @@ tested there. The VM is disposable; `test/vm.sh` deletes the overlay on exit.
 5. The guest grows its root filesystem, then `test/guest-run.sh` runs `make all`.
    `make all` runs `rdma.sh install` (donnerkeule's Strix Halo installer: it
    does not load `thunderbolt_ibverbs`). It also runs `thunderbolt.sh net`
-   because `thunderbolt-net` is part of `make all`. `make thunderbolt-ibverbs` and
-   `make thunderbolt-toggle` are not part of `make all`.
+   because `thunderbolt-net` is part of `make all`. `strixfold` runs
+   `strixfold.sh setup`. `host` is last and runs `shutdown -hr now`.
+   `make thunderbolt-ibverbs` and `make thunderbolt-toggle` are not part of `make all`.
    USB4 H2H runs only when the board name is `AXB35-02`; this guest is not that board.
-6. The guest prints `GUEST-RESULT: PASS` only when `make all` exits 0, or
-   `GUEST-RESULT: FAIL` otherwise, then powers off.
+6. If `make all` reaches `host.sh`, that script runs `shutdown -hr now` and
+   does not return. Otherwise the guest prints `GUEST-RESULT: PASS` when
+   `make all` exits 0, or `GUEST-RESULT: FAIL` otherwise, then powers off.
 
 `make test` exits 0 on PASS, 1 on FAIL or a missing marker, and 2 when the
 host cannot start the VM.

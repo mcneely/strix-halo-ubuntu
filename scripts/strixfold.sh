@@ -10,7 +10,7 @@ set -eu
 . "$(dirname "$0")/common.sh"
 
 mode=${1:-setup}
-ZIG_VERSION=0.17.0
+ZIG_VERSION=0.17.0https://pikvm.mcneely.lan/kvm/
 ZIG_SHA256=1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026
 ZIG_URL=https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz
 REPO_URL=https://github.com/Shoestring-dev/StrixFold.git

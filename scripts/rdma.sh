@@ -54,8 +54,8 @@ install_module() {
 
 # tools/install-strix-halo.sh at DONNERKEULE_REV. No flags: ringfix stays on,
 # and USB4 H2H stays on so that script skips every board except AXB35-02.
-# It does not load thunderbolt_ibverbs. This repo does not edit GRUB, so the
-# tested amd_iommu / amdgpu.gttsize / ttm.pages_limit boot line is not applied.
+# It does not load thunderbolt_ibverbs and does not edit GRUB.
+# host.sh sets amdgpu.gttsize and ttm.pages_limit. amd_iommu is not set.
 install_strix_halo() {
     local tree script
     tree=$1

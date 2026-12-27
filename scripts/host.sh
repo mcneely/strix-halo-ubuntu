@@ -1,24 +1,84 @@
 #!/bin/sh
 set -eu
 . "$(dirname "$0")/common.sh"
+
+# Appends the low-latency kernel args to GRUB_CMDLINE_LINUX, preserving any
+# existing value. Missing tokens are appended; tokens already present are left.
+set_cmdline_extras() {
+    local grub_default token cur esc newline
+    grub_default=${HOST_GRUB_DEFAULT:-/etc/default/grub}
+    [ -f "$grub_default" ] || die "grub default file not found: $grub_default"
+    if grep -q '^GRUB_CMDLINE_LINUX=' "$grub_default"; then
+        cur=$(sed -n 's/^GRUB_CMDLINE_LINUX=\"\(.*\)\"$/\1/p' "$grub_default" | head -1)
+    else
+        cur=
+    fi
+    for token in processor.max_cstate=2 pcie_aspm=off; do
+        case "$cur" in
+            *"$token"*) : ;;
+            *) cur="${cur:+$cur }$token" ;;
+        esac
+    done
+    newline="GRUB_CMDLINE_LINUX=\"${cur}\""
+    esc=$(printf '%s' "$newline" | sed -e 's/[\\&|]/\\&/g')
+    if grep -q '^GRUB_CMDLINE_LINUX=' "$grub_default"; then
+        sed -i "s|^GRUB_CMDLINE_LINUX=.*|${esc}|" "$grub_default"
+    else
+        printf '%s\n' "$newline" >> "$grub_default"
+    fi
+    grep '^GRUB_CMDLINE_LINUX=' "$grub_default"
+}
+
+# Replaces GRUB_CMDLINE_LINUX_DEFAULT and appends the low-latency kernel
+# args to GRUB_CMDLINE_LINUX. Does not set amd_iommu.
+set_grub_cmdline() {
+    local grub_default grub_cfg cmdline count
+    grub_default=${HOST_GRUB_DEFAULT:-/etc/default/grub}
+    grub_cfg=${HOST_GRUB_CFG:-/boot/grub/grub.cfg}
+    cmdline='quiet amdgpu.gttsize=126976 ttm.pages_limit=32505856'
+    [ -f "$grub_default" ] || die "grub default file not found: $grub_default"
+    if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' "$grub_default"; then
+        sed -i "s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=\"${cmdline}\"/" "$grub_default"
+    else
+        printf 'GRUB_CMDLINE_LINUX_DEFAULT="%s"\n' "$cmdline" >> "$grub_default"
+    fi
+    grep '^GRUB_CMDLINE_LINUX_DEFAULT=' "$grub_default"
+    set_cmdline_extras
+    update-grub
+    count=$(grep -c gttsize "$grub_cfg" 2>/dev/null || true)
+    [ -n "$count" ] || count=0
+    [ "$count" -gt 0 ] || die "gttsize is not in $grub_cfg"
+}
+
+# Writes the low-latency sysctl drop-in. /etc/sysctl.conf is left alone.
+# tcp_low_latency is removed in newer kernels; the line stays as requested
+# and is applied best-effort, with a warning if the kernel has no such key.
+set_sysctl_conf() {
+    local conf
+    conf=${HOST_SYSCTL_CONF:-/etc/sysctl.d/99-lowlatency.conf}
+    install -d -m 0755 "$(dirname "$conf")"
+    cat > "$conf" <<'EOF'
+# Approximate time in us to busy loop waiting for packets on device queue
+net.core.busy_read = 100
+net.core.busy_poll = 100
+
+# Instructs the TCP stack to prefer low latency over throughput
+# (removed in Linux ~4.14+; ignored there)
+net.ipv4.tcp_low_latency = 1
+
+# Enables TCP Fast Open on both client and server side
+net.ipv4.tcp_fastopen = 3
+EOF
+    chmod 0644 "$conf"
+    echo "sysctl drop-in written: $conf"
+    sysctl -p "$conf" >/dev/null 2>&1 || echo "warning: some keys in $conf could not be applied now (e.g. tcp_low_latency); they remain in the file and apply at boot" >&2
+}
+
+if [ "${HOST_SOURCE_ONLY:-}" != 1 ]; then
 require_ubuntu_2610
 kernel_ok
 
 need_root "$@"
-
-apt-get update
-pkgs="build-essential cmake ninja-build git ca-certificates wget gpg \
-    mesa-vulkan-drivers libvulkan-dev python3 python3-venv python3-pip \
-    linux-firmware linux-headers-$(uname -r)"
-if apt-cache show glslc >/dev/null 2>&1; then
-    pkgs="$pkgs glslc"
-elif apt-cache show shaderc >/dev/null 2>&1; then
-    pkgs="$pkgs shaderc"
-else
-    die "neither glslc nor shaderc is in the Ubuntu archive"
-fi
-# shellcheck disable=SC2086
-apt_install $pkgs
 
 install -d -m 0755 "$STATE" "$OPT" "$SRC"
 
@@ -51,4 +111,8 @@ done
 if [ "$added" -eq 1 ] && command -v update-initramfs >/dev/null; then
     update-initramfs -u
 fi
-echo "host done. GRUB was not modified. Re-login so the render and video groups apply. Ubuntu Server has no seat ACL for /dev/kfd."
+set_grub_cmdline
+set_sysctl_conf
+echo "host done. GRUB_CMDLINE_LINUX_DEFAULT is quiet amdgpu.gttsize=126976 ttm.pages_limit=32505856; GRUB_CMDLINE_LINUX carries processor.max_cstate=2 pcie_aspm=off; the low-latency sysctl drop-in is in /etc/sysctl.d/. Re-login so the render and video groups apply. Ubuntu Server has no seat ACL for /dev/kfd."
+shutdown -hr now
+fi

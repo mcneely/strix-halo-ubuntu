@@ -87,5 +87,24 @@ if grep -F 'rdma.sh load-ibverbs' "$work/make-n" >/dev/null || grep -F 'strixfol
     echo "make -n all still runs a moved thunderbolt routine" >&2
     exit 1
 fi
+last=$(awk 'NF && $0 !~ /^make: / { line = $0 } END { print line }' "$work/make-n")
+case "$last" in
+    *host.sh) ;;
+    *)
+        echo "make -n all does not end with host.sh: $last" >&2
+        exit 1
+        ;;
+esac
+host_at=$(awk '/host\.sh$/ { print NR; exit }' "$work/make-n")
+rdma_at=$(awk '/rdma\.sh install$/ { print NR; exit }' "$work/make-n")
+fold_at=$(awk '/strixfold\.sh setup$/ { print NR; exit }' "$work/make-n")
+if [ -z "$host_at" ] || [ -z "$rdma_at" ] || [ -z "$fold_at" ]; then
+    echo "make -n all is missing host, rdma, or strixfold" >&2
+    exit 1
+fi
+if [ "$rdma_at" -ge "$host_at" ] || [ "$fold_at" -ge "$host_at" ]; then
+    echo "host.sh is not after rdma and strixfold" >&2
+    exit 1
+fi
 
 echo "rdma-strix-halo-stub: logic-tested (not a live install)"
