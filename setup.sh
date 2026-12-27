@@ -27,14 +27,7 @@ sudo apt-get update
 sudo apt-get install -y git ca-certificates make build-essential cmake ninja-build wget gpg
 
 dest=${1:-"$HOME/strix-halo-ubuntu"}
-mkdir -p "$(dirname "$dest")"
-if [ ! -d "$dest/.git" ]; then
-    git --branch=master "$STRIX_HALO_REPO" "$dest"
-fi
-
-git -C "$dest" remote set-url origin "$STRIX_HALO_REPO"
-git -C "$dest" fetch origin master
-git -C "$dest" checkout -B master FETCH_HEAD
+git clone --branch=master --depth=1 "$STRIX_HALO_REPO" "$dest"
 rm -rf "$dest/.git"
 
 make -C "$dest" all
