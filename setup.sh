@@ -29,7 +29,7 @@ sudo apt-get install -y git ca-certificates make build-essential cmake ninja-bui
 dest=${1:-"$HOME/strix-halo-ubuntu"}
 mkdir -p "$(dirname "$dest")"
 if [ ! -d "$dest/.git" ]; then
-    git --depth=1 --branch=master "$STRIX_HALO_REPO" "$dest"
+    git --branch=master "$STRIX_HALO_REPO" "$dest"
 fi
 
 git -C "$dest" remote set-url origin "$STRIX_HALO_REPO"
