@@ -6,7 +6,7 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:
 
 - `AGENTS.md` — conventions agents must follow in this repo.
 - `Makefile` — `all` depends on `rocm`, `xdna`, `llama`, `rdma`, `gaia`, `gufo`, `thunderbolt-net`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`, `strixfold`, `host`, in that order. `strixfold` runs `scripts/strixfold.sh setup`. `host` runs `scripts/host.sh` and is last. `rdma` runs `scripts/rdma.sh install`. `thunderbolt-net` runs `scripts/thunderbolt.sh net`. `thunderbolt-ibverbs` and `thunderbolt-toggle` are not dependencies of `all`.
-- `setup.sh` — clones this repo at `master` and runs `make all`. Does not run `make test`.
+- `setup.sh` — clones this repo at `master` and stops. Does not run `make all` or `make test`; `make all` is a manual step after the clone.
 - `docs/testing.md` — `make test` runs `make all` in a throwaway QEMU VM. `make qemu-install` installs the host packages that VM needs. Neither is part of `make all`.
 - `scripts/` — one script per target; `_shared/common.sh` holds shared helpers.
 
@@ -15,11 +15,13 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:
 curl -fsSL https://raw.githubusercontent.com/mcneely/strix-halo-ubuntu/refs/heads/master/setup.sh | sh
 ```
 
-Optionally override `STRIX_HALO_REPO` to install a different source. To install manually, clone the repo at `master` and run:
+`setup.sh` clones the repo and stops — it does not install anything. After it finishes, run the install manually:
 
 ```sh
-make all
+make -C ~/strix-halo-ubuntu all
 ```
+
+Optionally override `STRIX_HALO_REPO` to install a different source, and pass a destination as the first argument to `setup.sh`. To install manually, clone the repo at `master` and run `make all` in it.
 
 ## Environment
 

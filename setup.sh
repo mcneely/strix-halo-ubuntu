@@ -30,5 +30,6 @@ dest=${1:-"$HOME/strix-halo-ubuntu"}
 git clone --branch=master --depth=1 "$STRIX_HALO_REPO" "$dest"
 rm -rf "$dest/.git"
 
-make -C "$dest" all
-echo "Finished building Strix Halo."
+echo "Repo cloned at $dest."
+echo "Next: run the install manually:"
+echo "  make -C \"$dest\" all"
