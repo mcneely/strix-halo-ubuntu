@@ -4,7 +4,7 @@
 # The gaia-agent-ui deb is a different program and is not accepted.
 # Do not run gaia-cli: the first launch downloads into ~/.gaia.
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 arch=$(dpkg --print-architecture)
 [ "$arch" = "amd64" ] || die "gaia CLI deb is published for amd64 only (this host is $arch)"

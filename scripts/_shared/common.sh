@@ -280,3 +280,14 @@ download() {
     dest=$2
     curl -fL --retry 3 -o "$dest" "$url"
 }
+
+# set_env <file> <key> <value> — idempotently set KEY=VALUE in <file>.
+# Replaces an existing KEY= line in place; otherwise appends.
+set_env() {
+    local file=$1 key=$2 val=$3
+    if grep -q "^${key}=" "$file"; then
+        sed -i "s|^${key}=.*|${key}=${val}|" "$file"
+    else
+        printf '%s=%s\n' "$key" "$val" >> "$file"
+    fi
+}

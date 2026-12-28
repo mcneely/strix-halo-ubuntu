@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 cmd=${1:?usage: vendors.sh strata|unsloth|mlx|vllm|lmstudio|lemonade}
 

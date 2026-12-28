@@ -8,7 +8,7 @@ Ubuntu Server 26.10 installer for an AMD Ryzen AI MAX+ 395 / Radeon 8060S (1002:
 - `Makefile` — `all` depends on `rocm`, `xdna`, `llama`, `rdma`, `gaia`, `gufo`, `thunderbolt-net`, `strata`, `unsloth`, `mlx`, `vllm`, `lmstudio`, `lemonade`, `sglang`, `strixfold`, `host`, in that order. `strixfold` runs `scripts/strixfold.sh setup`. `host` runs `scripts/host.sh` and is last. `rdma` runs `scripts/rdma.sh install`. `thunderbolt-net` runs `scripts/thunderbolt.sh net`. `thunderbolt-ibverbs` and `thunderbolt-toggle` are not dependencies of `all`.
 - `setup.sh` — clones this repo at `master` and runs `make all`. Does not run `make test`.
 - `docs/testing.md` — `make test` runs `make all` in a throwaway QEMU VM. `make qemu-install` installs the host packages that VM needs. Neither is part of `make all`.
-- `scripts/` — one script per target; `common.sh` holds shared helpers.
+- `scripts/` — one script per target; `_shared/common.sh` holds shared helpers.
 
 ## Install
 ```sh

@@ -3,7 +3,7 @@
 # The APT repository is Debian 13 (trixie) and Debian 14 (forky) only.
 # Ubuntu uses the Linux archive, then a source build of that same release tag.
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 need_root "$@"
 

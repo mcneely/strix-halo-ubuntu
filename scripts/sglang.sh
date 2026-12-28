@@ -3,7 +3,7 @@
 # gfx1151 is not the Instinct rocm.Dockerfile. Do not pull lmsysorg/sglang.
 # Do not edit GRUB. Do not set SGLANG_USE_AITER=1.
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 need_root "$@"
 

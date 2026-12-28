@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 # Donnerkeule publishes no GitHub release and no tags. The module is built
 # from this commit. Do not follow a branch name.

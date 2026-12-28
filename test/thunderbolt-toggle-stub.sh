@@ -25,7 +25,7 @@ chmod +x "$work/bin/rmmod" "$work/bin/nmcli"
 log=$work/cmd.log
 : > "$log"
 
-# $0 must be thunderbolt.sh: it sources common.sh from its own directory.
+# $0 must be thunderbolt.sh: it sources _shared/common.sh from its own directory.
 run() {
     # shellcheck disable=SC2016
     env THUNDERBOLT_SOURCE_ONLY=1 TB_ETCDIR="$work/etc" TB_SYS_CLASS_NET="$work/sysnet" \

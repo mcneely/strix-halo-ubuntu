@@ -19,7 +19,7 @@ chmod +x "$work/bin/bash"
 script=$work/tree/tools/install-strix-halo.sh
 printf '%s\n' '#!/bin/bash' 'exit 0' > "$script"
 
-# $0 must be rdma.sh: it sources common.sh from its own directory.
+# $0 must be rdma.sh: it sources _shared/common.sh from its own directory.
 run() {
     # shellcheck disable=SC2016
     env RDMA_SOURCE_ONLY=1 PATH="$work/bin:$PATH" BASH_LOG="$log" BASH_RC="${BASH_RC:-0}" \

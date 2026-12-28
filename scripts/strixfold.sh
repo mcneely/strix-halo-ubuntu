@@ -7,7 +7,7 @@
 # venv   fails closed: Ubuntu 26.10 publishes no python3.13 package.
 # build  not part of make all.
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 mode=${1:-setup}
 ZIG_VERSION=0.17.0https://pikvm.mcneely.lan/kvm/

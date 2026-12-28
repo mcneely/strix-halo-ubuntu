@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 repo=https://github.com/ggml-org/llama.cpp.git
 fork_repo=https://github.com/stew675/llama-cpp-rdna-boosts.git

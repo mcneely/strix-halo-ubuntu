@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 # Appends the low-latency kernel args to GRUB_CMDLINE_LINUX, preserving any
 # existing value. Missing tokens are appended; tokens already present are left.

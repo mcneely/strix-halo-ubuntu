@@ -10,7 +10,7 @@
 # Does not edit GRUB. TB_ETCDIR and TB_SYS_CLASS_NET, when set, redirect
 # /etc and /sys/class/net (tests only).
 set -eu
-. "$(dirname "$0")/common.sh"
+. "$(dirname "$0")/_shared/common.sh"
 
 mode=${1:-toggle}
 
