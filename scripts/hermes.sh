@@ -7,7 +7,10 @@ set -eu
 
 . "$(dirname "$0")/_shared/common.sh"
 
-curl -fsSL https://hermesagent.com/install.sh | sh
+tmp=$(mktemp)
+curl -fsSL https://hermesagent.com/install.sh -o "$tmp"
+bash "$tmp" --non-interactive --skip-browser
+rm -rf "$tmp"
 
 export PATH="$HOME/.local/bin:$PATH"
 
