@@ -31,4 +31,4 @@ touch "$env_file"
 set_env "$env_file" API_SERVER_ENABLED true
 set_env "$env_file" API_SERVER_KEY change-me
 
-hermes gateway restart
+hermes gateway restart &
