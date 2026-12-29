@@ -27,8 +27,9 @@ sudo apt-get update
 sudo apt-get install -y git ca-certificates make build-essential cmake ninja-build wget gpg
 
 dest=${1:-"$HOME/strix-halo-ubuntu"}
+rm -rf "$dest"
 git clone --branch=master --depth=1 "$STRIX_HALO_REPO" "$dest"
-rm -rf "$dest/.git"
+rm -rf "$dest/.git*"
 
 echo "Repo cloned at $dest."
 echo "Next: run the install manually:"
