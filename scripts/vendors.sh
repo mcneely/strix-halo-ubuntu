@@ -75,6 +75,9 @@ lmstudio)
 lemonade)
     json=$(mktemp)
     gh_latest lemonade-sdk/lemonade > "$json"
+    rel_url=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("html_url",""))' "$json")
+    # Prefer lemonade-server from the PPA (release body embeds the PPA token when it
+    # does; otherwise fall back to the published archive cited in the release notes).
     ppa=$(python3 -c '
 import json, re, sys
 try:
@@ -87,42 +90,41 @@ m = re.search(r"ppa:[A-Za-z0-9_./+-]+", body)
 if m:
     print(m.group(0))
 ' "$json")
-    if [ -n "$ppa" ]; then
-        apt-get update
-        apt_install software-properties-common
-        add-apt-repository -y "$ppa"
-        apt-get update
-        apt_install lemonade-server || apt_install lemonade
+    ppa=${ppa:-ppa:lemonade-team/stable}
+    if apt-get update && apt_install software-properties-common && add-apt-repository -y "$ppa" && apt-get update && apt_install lemonade-server; then
         rm -f "$json"
+        echo "lemonade-server installed via $ppa"
         exit 0
     fi
+    echo "note: PPA install failed — falling back to the release deb" >&2
     url=$(python3 -c '
-import json, re, sys
+import json, sys
+arch = sys.argv[2]
 data = json.load(open(sys.argv[1]))
 for a in data.get("assets") or []:
     name = a.get("name") or ""
-    if re.search(r"ubuntu", name, re.I) and re.search(r"\.(tar\.gz|deb)$", name):
+    if "lemonade-server" in name and name.endswith(".deb") and "_%s.deb" % arch in name:
         print(a["browser_download_url"])
         raise SystemExit(0)
 raise SystemExit(1)
-' "$json" || true)
+' "$json" "$(dpkg --print-architecture)" || true)
     if [ -z "$url" ]; then
-        python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("html_url",""))' "$json" >&2
-        die "lemonade release has no PPA and no Ubuntu tarball"
+        rm -f "$json"
+        echo "$rel_url" >&2
+        die "lemonade release has no server deb for this arch ($(dpkg --print-architecture))"
     fi
     work=$(mktemp -d)
-    download "$url" "$work/lemonade.asset"
-    case "$url" in
-        *.deb)
-            deb_readable "$work/lemonade.asset"
-            apt-get install -y "$work/lemonade.asset"
-            ;;
-        *)
-            install -d -m 0755 "$OPT/lemonade"
-            tar -C "$OPT/lemonade" -xzf "$work/lemonade.asset"
-            ;;
-    esac
+    download "$url" "$work/lemonade-server.deb"
+    deb_readable "$work/lemonade-server.deb"
+    # The Debian 13 deb's Depends (e.g. libcpp-httplib0.41) may not exist under those
+    # names on Ubuntu 26.10 — if apt-get cannot resolve them, this fails loudly.
+    if ! apt-get install -y "$work/lemonade-server.deb"; then
+        rm -rf "$work" "$json"
+        echo "$rel_url" >&2
+        die "lemonade-server deb could not be installed here (its Depends may not exist on this Ubuntu)"
+    fi
     rm -rf "$work" "$json"
+    echo "lemonade-server installed via release deb: $url"
     ;;
 *)
     die "unknown vendor: $cmd"
